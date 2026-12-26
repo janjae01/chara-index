@@ -396,6 +396,7 @@ st.textContent=
 '.xs-pngdlg{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px}'+
 '.xs-pngbox{width:min(1200px,100%);height:min(860px,100%);display:grid;grid-template-columns:240px minmax(0,1fr);background:var(--k15181f);border:1px solid var(--k2c313b);border-radius:12px;overflow:hidden;color:var(--kf2f3f5);box-shadow:0 20px 60px rgba(0,0,0,.5)}'+
 '.xs-pngside{display:flex;flex-direction:column;gap:12px;padding:22px 20px;border-right:1px solid var(--k23262e);overflow:auto}.xs-pngtitle{font-size:17px}.xs-pngsub{margin:0;font-size:12.5px;color:var(--k8a93a2);line-height:1.5}'+
+'.xs-pngshape{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border:1px solid var(--k2c313b);border-radius:10px}.xs-pngshape button{border:0;border-radius:7px;background:none;color:inherit;font:inherit;font-size:13.5px;padding:8px 0;cursor:pointer;opacity:.6}.xs-pngshape button:hover{opacity:.9}.xs-pngshape button[aria-pressed=true]{opacity:1;background:var(--k1b1f27);font-weight:600}'+
 '.xs-pngchecks{display:grid;gap:4px;margin-top:4px}.xs-pngcheck{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}.xs-pngcheck:hover{background:var(--k1b1f27)}.xs-pngcheck input{width:16px;height:16px;accent-color:var(--accent);margin:0}'+
 '.xs-pngbtns{display:flex;gap:8px;margin-top:auto;padding-top:10px}.xs-pngbtns .xs-pill{flex:1}'+
 '.xs-pngstage{overflow:auto;padding:16px;background:repeating-conic-gradient(var(--k12151b) 0 25%,var(--k151920) 0 50%) 0 0/16px 16px}.xs-pngsizer{margin:0 auto;position:relative}.xs-pngscaler{transform-origin:0 0;width:1000px;position:absolute;left:0;top:0}'+
@@ -946,7 +947,7 @@ function applyParts(card,off){
 function loadOff(){try{return new Set(JSON.parse(localStorage.getItem('xs-png-off')||'[]'))}catch(e){return new Set()}}
 function saveOff(s){try{localStorage.setItem('xs-png-off',JSON.stringify([...s].filter(function(k){return k!=='relations'})))}catch(e){}}
 function openPng(c){
-  var off=loadOff(),W=1000;off.add('relations'); // 관계도는 열 때마다 기본 꺼짐
+  var off=loadOff(),W=1000;try{if(localStorage.getItem('xs-png-w')==='760')W=760}catch(e){}off.add('relations'); // 관계도는 열 때마다 기본 꺼짐
   var bg=el('div','xs-pngdlg');bg.setAttribute('data-dyn','');bg.setAttribute('role','dialog');bg.setAttribute('aria-modal','true');bg.setAttribute('aria-label','PNG로 저장');
   var box=el('div','xs-pngbox');bg.appendChild(box);
   var side=el('div','xs-pngside');box.appendChild(side);
@@ -963,13 +964,17 @@ function openPng(c){
     cb.onchange=function(){cb.checked?off.delete(p[0]):off.add(p[0]);saveOff(off);applyParts(card,off);fit()};
     lb.appendChild(cb);lb.appendChild(el('span',null,p[1]));list.appendChild(lb);
   });
+  var shp=el('div','xs-pngshape');shp.setAttribute('role','group');
+  [[1000,'넓게'],[760,'세로형']].forEach(function(o){var bt=el('button',null,o[1]);bt.type='button';bt.setAttribute('aria-pressed',String(W===o[0]));
+    bt.onclick=function(){W=o[0];try{localStorage.setItem('xs-png-w',String(W))}catch(e){}card.style.width=W+'px';shp.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',String(x===bt))});fit()};shp.appendChild(bt)});
+  side.appendChild(shp);
   side.appendChild(list);
   var row=el('div','xs-pngbtns');
   var cancel=el('button','xs-pill','닫기');cancel.type='button';
   var go=el('button','xs-pill pri','PNG 저장');go.type='button';
   row.append(cancel,go);side.appendChild(row);
   applyParts(card,off);
-  var fit=function(){var aw=stage.clientWidth-32;var s=Math.min(1,aw/W);scaler.style.transform='scale('+s+')';sizer.style.width=(W*s)+'px';sizer.style.height=(card.offsetHeight*s)+'px'};
+  var fit=function(){var aw=stage.clientWidth-32;var s=Math.min(1,aw/W);scaler.style.width=W+'px';scaler.style.transform='scale('+s+')';sizer.style.width=(W*s)+'px';sizer.style.height=(card.offsetHeight*s)+'px'};
   var ro=new ResizeObserver(fit);
   var close=function(){ro.disconnect();bg.remove();removeEventListener('keydown',key,true)};
   var key=function(e){if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}};
@@ -1181,7 +1186,7 @@ var D=[
 ['PNG 저장에 실패했습니다.','Could not save PNG.','PNGの保存に失敗しました。'],
 ['이 캐릭터 시트를 PNG 이미지로 저장','Save this sheet as a PNG image','このシートをPNG画像で保存'],
 ['시트에서 보일 항목','Sections to include','表示する項目'],
-['처음 상태로','Reset','初期状態に戻す'],
+['넓게','Wide','ワイド'],['세로형','Tall','縦長'],['처음 상태로','Reset','初期状態に戻す'],
 // 시트
 ['프로필','Profile','プロフィール'],
 ['키워드','Keywords','キーワード'],
